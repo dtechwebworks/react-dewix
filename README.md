@@ -66,20 +66,33 @@ function Counter() {
 import { useTheme } from "react-dewix";
 
 function ThemeSwitcher() {
-  const { name, theme, toggle, setTheme, setToken, getToken } = useTheme();
+  const {
+    name,
+    theme,
+    toggle,
+    setTheme,
+    updateTheme,
+    getThemeValue,
+    setThemeValue
+  } = useTheme();
 
   return (
-    <div style={{ color: theme.tokens.colors.text }}>
+    <div style={{ color: theme.colors.text }}>
       <span>Active: {name}</span>
       <button onClick={toggle}>Toggle theme</button>
       <button onClick={() => setTheme("dark")}>Dark</button>
-      <button onClick={() => setToken("colors.primary", "#4f46e5")}>
-        Accent ({String(getToken("colors.primary"))})
+      <button onClick={() => setThemeValue("colors.primary", "#4f46e5")}>
+        Accent ({String(getThemeValue("colors.primary"))})
+      </button>
+      <button onClick={() => updateTheme({ spacing: { md: 20 } })}>
+        Update spacing
       </button>
     </div>
   );
 }
 ```
+
+> **Note:** `tokens`, `getToken()`, `setToken()`, and `updateTokens()` remain supported as `@deprecated` aliases for backward compatibility.
 
 ### `useI18n`
 

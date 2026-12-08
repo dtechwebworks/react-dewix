@@ -9,15 +9,24 @@ import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { useOptionalDewix } from "./context.js";
 import { areValuesEqual } from "./snapshot-utils.js";
 
+export type ThemeSnapshot = ThemeDefinition & ThemeTokens;
+
 export interface UseThemeResult {
-  theme: ThemeDefinition;
+  theme: ThemeSnapshot;
   name: string;
   mode: ThemeMode;
+  /** @deprecated Access theme groups directly on `theme` (e.g. `theme.colors.primary`). */
   tokens: ThemeTokens;
   setTheme: ThemeManager["set"];
   toggle: ThemeManager["toggle"];
+  updateTheme: ThemeManager["updateTheme"];
+  getThemeValue: ThemeManager["getThemeValue"];
+  setThemeValue: ThemeManager["setThemeValue"];
+  /** @deprecated Use `setThemeValue()` instead. */
   setToken: ThemeManager["setToken"];
+  /** @deprecated Use `updateTheme()` instead. */
   updateTokens: ThemeManager["updateTokens"];
+  /** @deprecated Use `getThemeValue()` instead. */
   getToken: ThemeManager["getToken"];
 }
 
@@ -103,7 +112,15 @@ export function useTheme(manager?: ThemeManager): UseThemeResult {
     return fresh;
   }, [resolvedManager]);
 
-  const theme = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+
+  const theme = useMemo<ThemeSnapshot>(
+    () => ({
+      ...snapshot,
+      ...snapshot.tokens
+    }),
+    [snapshot]
+  );
 
   const setTheme = useCallback(
     (nameOrTheme: string | ThemeDefinition) => resolvedManager.set(nameOrTheme),
@@ -115,34 +132,45 @@ export function useTheme(manager?: ThemeManager): UseThemeResult {
     [resolvedManager]
   );
 
-  const setToken = useCallback(
-    (path: string, value: unknown) => resolvedManager.setToken(path, value),
+  const updateTheme = useCallback(
+    (patch: DeepPartial<ThemeTokens>) => resolvedManager.updateTheme(patch),
     [resolvedManager]
   );
 
-  const updateTokens = useCallback(
-    (patch: DeepPartial<ThemeTokens>) => resolvedManager.updateTokens(patch),
-    [resolvedManager]
-  );
-
-  const getToken = useCallback(
+  const getThemeValue = useCallback(
     <T = unknown>(path: string): T | undefined =>
-      resolvedManager.getToken<T>(path),
+      resolvedManager.getThemeValue<T>(path),
+    [resolvedManager]
+  );
+
+  const setThemeValue = useCallback(
+    (path: string, value: unknown) => resolvedManager.setThemeValue(path, value),
     [resolvedManager]
   );
 
   return useMemo(
     () => ({
       theme,
-      name: theme.name,
-      mode: theme.mode,
-      tokens: theme.tokens,
+      name: snapshot.name,
+      mode: snapshot.mode,
+      tokens: snapshot.tokens,
       setTheme,
       toggle,
-      setToken,
-      updateTokens,
-      getToken
+      updateTheme,
+      getThemeValue,
+      setThemeValue,
+      setToken: setThemeValue,
+      updateTokens: updateTheme,
+      getToken: getThemeValue
     }),
-    [theme, setTheme, toggle, setToken, updateTokens, getToken]
+    [
+      theme,
+      snapshot,
+      setTheme,
+      toggle,
+      updateTheme,
+      getThemeValue,
+      setThemeValue
+    ]
   );
 }

@@ -234,4 +234,76 @@ describe("useTheme", () => {
 
     app.destroy();
   });
+
+  it("supports canonical theme.colors access, updateTheme, getThemeValue, and setThemeValue with synchronized snapshots", () => {
+    const app = createDewix({ theme: "light" });
+
+    function CanonicalThemeView() {
+      const {
+        theme,
+        tokens,
+        name,
+        mode,
+        updateTheme,
+        getThemeValue,
+        setThemeValue
+      } = useTheme();
+      const primaryValue = getThemeValue<string>("colors.primary");
+      const smShadow = getThemeValue<ShadowToken>("shadows.sm");
+
+      return (
+        <div>
+          <span data-testid="c-name">{name}</span>
+          <span data-testid="c-mode">{mode}</span>
+          <span data-testid="c-primary">{theme.colors.primary}</span>
+          <span data-testid="c-tokens-primary">{tokens.colors.primary}</span>
+          <span data-testid="c-value">{primaryValue}</span>
+          <span data-testid="c-shadow">{smShadow?.blurRadius}</span>
+          <span data-testid="c-spacing">{theme.spacing.md}</span>
+          <span data-testid="c-same-tokens">{String(theme.tokens === tokens)}</span>
+          <button
+            type="button"
+            onClick={() => setThemeValue("colors.primary", "#16a34a")}
+          >
+            Set Theme Value
+          </button>
+          <button
+            type="button"
+            onClick={() => updateTheme({ spacing: { md: 28 }, colors: { accent: "#ec4899" } })}
+          >
+            Update Theme
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <DewixProvider app={app}>
+        <CanonicalThemeView />
+      </DewixProvider>
+    );
+
+    expect(screen.getByTestId("c-name").textContent).toBe("light");
+    expect(screen.getByTestId("c-mode").textContent).toBe("light");
+    expect(screen.getByTestId("c-same-tokens").textContent).toBe("true");
+    expect(screen.getByTestId("c-primary").textContent).toBe(
+      screen.getByTestId("c-tokens-primary").textContent
+    );
+    expect(screen.getByTestId("c-value").textContent).toBe(
+      screen.getByTestId("c-primary").textContent
+    );
+    expect(screen.getByTestId("c-shadow").textContent).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Set Theme Value"));
+    expect(screen.getByTestId("c-primary").textContent).toBe("#16a34a");
+    expect(screen.getByTestId("c-tokens-primary").textContent).toBe("#16a34a");
+    expect(screen.getByTestId("c-value").textContent).toBe("#16a34a");
+    expect(screen.getByTestId("c-same-tokens").textContent).toBe("true");
+
+    fireEvent.click(screen.getByText("Update Theme"));
+    expect(screen.getByTestId("c-spacing").textContent).toBe("28");
+    expect(app.theme.getThemeValue<string>("colors.accent")).toBe("#ec4899");
+
+    app.destroy();
+  });
 });
